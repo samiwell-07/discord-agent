@@ -17,7 +17,7 @@ import {
 import { changesIn } from "./changes.ts";
 import { downloadFiles } from "./files.ts";
 import { DEFAULT_PROMPTS, QUEUED, SENT } from "./history.ts";
-import { type RelayedAnswer, type RelayedCommand, RELAYED } from "./relay.ts";
+import { type Relay, type RelayedAnswer, type RelayedCommand, RELAYED } from "./relay.ts";
 import type { SeenLaptop } from "./overview.ts";
 import { mapOf, statusOf } from "./map.ts";
 import { applyPreset, describePreset, isActive, type Preset } from "./presets.ts";
@@ -224,7 +224,11 @@ export async function suggest(interaction: AutocompleteInteraction<"cached">, sy
       return;
     }
     if (name === "preset") {
-      const names = sync.presets.list().map((preset) => ({ value: preset.name, label: preset.name }));
+      // In a chat of another laptop, the new chat starts there, with the presets of that laptop.
+      const elsewhere = isAboutChat(interaction) ? sync.otherChatAt(interaction.channelId) : undefined;
+      const laptop = elsewhere && (await sync.relay?.laptopsFor(interaction.user.id))?.find((other) => other.name === elsewhere);
+      const presets = laptop ? laptop.presets : sync.presets.list().map((preset) => preset.name);
+      const names = presets.map((preset) => ({ value: preset, label: preset }));
       await respond(interaction, [...names.slice(0, MAX_CHOICES - 1), { value: NO_PRESET, label: "No preset" }], typed);
       return;
     }
@@ -314,9 +318,9 @@ export async function runChatCommand(interaction: ChatInputCommandInteraction<"c
       await interaction.editReply({ flags, components: [status, ...components] });
       return;
     }
-    const isAboutChat = commandName === "changes" ? !interaction.options.getString("project") : commandName !== "new";
-    if (elsewhere && isAboutChat && RELAYED.has(commandName)) {
-      await interaction.editReply(await passOn(sync, elsewhere, commandFor(interaction, RELAYED_OPTIONS)));
+    if (elsewhere && isAboutChat(interaction) && RELAYED.has(commandName)) {
+      if (commandName === "new") await interaction.editReply(await startBeside(interaction, sync, elsewhere));
+      else await interaction.editReply(await passOn(sync, elsewhere, commandFor(interaction, RELAYED_OPTIONS)));
       return;
     }
     const target = targetOf(sync, interaction.channelId, interaction.user.id, ANYWHERE.has(commandName));
@@ -479,8 +483,13 @@ async function passOn(sync: ChatSync, name: string, command: RelayedCommand): Pr
 }
 
 async function askLaptop(sync: ChatSync, name: string, command: RelayedCommand): Promise<RelayedAnswer> {
-  if (!sync.relay) throw new UserError("This is a chat of another laptop, and your bot is still starting. Try again in a moment.");
-  return sync.relay.send(await sync.relay.laptopNamed(name, command.userId), command);
+  const relay = relayOf(sync);
+  return relay.send(await relay.laptopNamed(name, command.userId), command);
+}
+
+function relayOf({ relay }: ChatSync): Relay {
+  if (!relay) throw new UserError("This is a chat of another laptop, and your bot is still starting. Try again in a moment.");
+  return relay;
 }
 
 /** Your own preset for a chat of another laptop, which does not know it. */
@@ -549,13 +558,29 @@ function runForGuest({ userId, userName, command, channelId, inputs, files }: Re
   });
 }
 
-/** Starts the chat, after asking whose laptop it is for when there are several. */
+/** False when /new or /changes names another place than the chat it is used in. */
+function isAboutChat({ commandName, options }: ChatInputCommandInteraction<"cached"> | AutocompleteInteraction<"cached">): boolean {
+  if (commandName === "new") return !options.getString("project") && !options.getString("person");
+  return commandName !== "changes" || !options.getString("project");
+}
+
+/** Starts a chat in the same folder as this chat of another laptop. */
+async function startBeside(interaction: ChatInputCommandInteraction<"cached">, sync: ChatSync, name: string): Promise<Answer> {
+  const relay = relayOf(sync);
+  const laptop = await relay.laptopNamed(name, interaction.user.id);
+  const command = commandFor(interaction, ["message", "preset"]);
+  // An older bot asks which of its presets to use, and a question cannot be passed on.
+  if (laptop.presets.length > 1) command.inputs["preset"] ??= NO_PRESET;
+  return (await relay.send(laptop, command)).text;
+}
+
+/** Starts the chat. Only in a start-here, it first asks whose laptop it is for when there are several. */
 async function startChat(interaction: ChatInputCommandInteraction<"cached">, sync: ChatSync, target: Target): Promise<Answer> {
-  const { relay } = sync;
-  const others = (await relay?.laptopsFor(interaction.user.id)) ?? [];
   const person = interaction.options.getString("person")?.trim();
   const isMine = person === OWN_LAPTOP || person?.toLowerCase() === sync.laptopName.toLowerCase();
-  if (isMine || (!person && others.length === 0)) return startHere(interaction, sync, target);
+  if (isMine || (!person && !sync.isStartHere(interaction.channelId))) return startHere(interaction, sync, target);
+  const others = (await sync.relay?.laptopsFor(interaction.user.id)) ?? [];
+  if (!person && others.length === 0) return startHere(interaction, sync, target);
   if (person) {
     const laptop = others.find(({ botId, name }) => botId === person || name.toLowerCase() === person.toLowerCase());
     if (!laptop) throw new UserError("You have no access to a laptop with this name. Pick one from the list in `person`.");
@@ -622,6 +647,8 @@ async function startHere(interaction: ChatInputCommandInteraction<"cached">, syn
     const presets = sync.presets.list();
     if (picked) return begin(sync, chat, startWith(sync, user.id, picked));
     if (presets.length <= 1) return begin(sync, chat, presets[0] ? startWithOnly(sync, user.id, presets[0].name) : {});
+    // Inside a folder, /new never asks anything.
+    if (target.project) return `${await begin(sync, chat, {})}\n-# It has the settings for new chats. To start with a preset, use \`/new preset:\`.`;
     const catalog = sync.catalogOf({});
     return ask(
       "**Which preset should this chat start with?** It starts when you pick one.",
@@ -693,7 +720,7 @@ async function runAccess({ options }: ChatInputCommandInteraction<"cached">, syn
       ? "They can also press Allow, so an agent can do anything on this laptop for them."
       : "They cannot press Allow or turn off permission requests. You do that yourself.",
     bots[0]
-      ? `They can use their own bot for it, <@${bots[0].botId}> of **${bots[0].name}**: \`/new\` then asks whose laptop it is for.`
+      ? `They can use their own bot for it, <@${bots[0].botId}> of **${bots[0].name}**: \`/new\` in \`start-here\` then asks whose laptop it is for.`
       : `They have no laptop in the general view, so they use the commands of this bot.${
           sync.accountLink ? ` They add them to their account once: ${sync.accountLink}` : ""
         } Once their own laptop is there, use this command again, so that they can use their own bot.`,

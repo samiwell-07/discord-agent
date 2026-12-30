@@ -310,6 +310,14 @@ export class ChatSync {
     return name === this.#laptopName ? undefined : name;
   }
 
+  /** True in the start-here of any laptop, but not in the channel of a folder, which can have the same topic. */
+  isStartHere(channelId: string): boolean {
+    if (channelId === this.#projects.heading?.channelId) return true;
+    if (this.#isForCommands(channelId)) return false;
+    const channel = this.#client.channels.cache.get(channelId);
+    return Boolean(channel && !channel.isThread() && "topic" in channel && channel.topic?.startsWith(COMMANDS_TOPIC));
+  }
+
   #isForCommands(channelId: string): boolean {
     return channelId === this.#projects.heading?.channelId || this.projects.some((p) => p.channelId === channelId);
   }

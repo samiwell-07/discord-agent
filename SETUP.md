@@ -140,7 +140,7 @@ The bot only works while its window and VS Code are open and the laptop is awake
 
 1. Both laptops need the latest version of the bot, and must show in `general-view` with 💻. One with 🖥️ needs an update.
 2. The other laptop's owner types `/access give` and picks you. They do this again when they gave you access before your laptop was in `general-view`.
-3. Type `/new` anywhere. It asks whose laptop it is for, and then shows the folders and presets of that laptop.
+3. Type `/new` in `start-here`. It asks whose laptop it is for, and then shows the folders and presets of that laptop. In a chat of that laptop, `/new` starts another one in the same folder at once.
 4. In a chat of that laptop, write to its agent, or use your commands: `/remove` marks the chat as done, `/settings` and `/model` change it, and `/preset use` gives it the settings of your own preset.
 
 **Without a laptop**, you do not need to install anything:
@@ -148,7 +148,7 @@ The bot only works while its window and VS Code are open and the laptop is awake
 1. Join the server.
 2. The laptop's owner types `/access give` and picks you.
 3. Click **Add them to yours** in that laptop's `start-here`, so that you see its commands.
-4. Write in one of the laptop's chats, or type `/new`.
+4. Write in one of the laptop's chats, or type `/new` there.
 
 You cannot write in a chat that is set to Allow all, unless the owner also set `can-approve` to True.
 

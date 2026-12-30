@@ -1009,12 +1009,12 @@ test("a guest's chat asks whatever the preset says, and a preset that no longer 
   assert.equal(started[2].permissions, undefined);
 });
 
-test("without a folder, /new and /changes show a menu with every folder, also in another laptop's channel", { skip: process.platform !== "win32" }, async () => {
+test("without a folder, /new and /changes show a menu with every folder, also in another laptop's start-here", { skip: process.platform !== "win32" }, async () => {
   const { run, answer, linked, channels, started } = await setup({ Open: IDLE });
   linked.push({ name: "Another", folder: "C:\\another", categoryId: "category Another" });
   const optionsOf = (question: any) => question.components[0].toJSON().components[0].options;
 
-  const question = await run("elsewhere", "new", { message: "Fix it" });
+  const question = await run("their start", "new", { message: "Fix it" });
   assert.deepEqual(
     optionsOf(question).map(({ label, description }: Record<string, string>) => [label, description]),
     [["Another", "C:\\another"], ["App", "C:\\app"]],
@@ -1170,13 +1170,13 @@ async function twoLaptops(presets: string[] = []) {
   return { mine, other, use, asked };
 }
 
-test("/new asks whose laptop it is for, and starts the chat there with its folders and presets", { skip: process.platform !== "win32" }, async () => {
+test("/new in start-here asks whose laptop it is for, and starts the chat there with its folders and presets", { skip: process.platform !== "win32" }, async () => {
   const { mine, other, use, asked } = await twoLaptops(["Deep", "Quick"]);
   await other.run("#theirs", "settings", { model: "opus" });
   for (const name of ["Deep", "Quick"]) await other.run("#theirs", "preset", { sub: "save", name });
   const labels = (question: any) => question.components[0].toJSON().components[0].options.map(({ label }: { label: string }) => label);
 
-  const whose = await use(CHATS, "new", { message: "Fix it" });
+  const whose = await use("start", "new", { message: "Fix it" });
   assert.match(whose.content, /Whose laptop/);
   assert.deepEqual(labels(whose), ["Laptop", "Another laptop"]);
   const folder = await mine.answer(whose, "2");
@@ -1188,11 +1188,42 @@ test("/new asks whose laptop it is for, and starts the chat there with its folde
   assert.deepEqual([other.started[0].model.id, other.started[0].permissions], ["opus", "default"], "with the rights of a guest");
   assert.deepEqual(asked[0]!.inputs, { message: "Fix it", project: "App", preset: "Quick" });
 
-  assert.match(await mine.answer(await use(CHATS, "new", { message: "At home" }), "mine"), /started in <##at-home>/);
+  assert.match(await mine.answer(await use("their start", "new", { message: "At home" }), "mine"), /started in <##at-home>/);
   assert.equal(mine.started.length, 1);
   assert.match(await use(CHATS, "new", { message: "Direct", person: "another laptop", project: "app", preset: "none" }), /started in <##direct>/);
   assert.match(await use(CHATS, "new", { message: "x", person: "Nobody" }), /no access to a laptop with this name/);
-  assert.match(await mine.run(CHATS, "new", { message: "Alone" }), /started/, "without access to another one, nothing is asked");
+  assert.match(await mine.run("start", "new", { message: "Alone" }), /started/, "without access to another one, nothing is asked");
+  assert.match(await use(CHATS, "new", { message: "Outside" }), /started in <##outside>/, "only start-here asks for the laptop");
+});
+
+test("/new in a chat asks nothing, and starts the next one in the same folder on the same laptop", { skip: process.platform !== "win32" }, async () => {
+  const { mine, other, use, asked } = await twoLaptops(["Fast", "Slow"]);
+  for (const [{ run, linked }, chat, presets] of [[mine, "#mine", ["Deep", "Quick"]], [other, "#theirs", ["Fast", "Slow"]]] as const) {
+    linked.unshift({ name: "Another", folder: "C:\\another", categoryId: "category Another" });
+    await run(chat, "settings", { model: "opus" });
+    for (const name of presets) await run(chat, "preset", { sub: "save", name });
+  }
+
+  assert.match(await use("#mine", "new", { message: "At home" }), /started in <##at-home>[^]*`\/new preset:`/);
+  assert.equal(mine.channels.get("#at-home").parentId, "category App");
+  assert.deepEqual([mine.started.length, mine.started[0].model, asked.length], [1, undefined, 0]);
+  assert.match(await use("#mine", "new", { message: "Deep one", preset: "deep" }), /started in <##deep-one>\.$/);
+  assert.equal(mine.started[1].model.id, "opus");
+
+  mine.host.connected = false;
+  assert.match(await use("#theirs", "new", { message: "Over there" }), /started in <##over-there>/);
+  assert.equal(other.channels.get("#over-there").parentId, "category App");
+  assert.deepEqual([other.started.length, other.started[0].model, asked[0]!.inputs], [1, undefined, { message: "Over there", preset: "none" }]);
+  assert.match(await use("#theirs", "new", { message: "Fast one", preset: "Fast" }), /started in <##fast-one>/);
+  assert.equal(other.started[1].model.id, "opus");
+  assert.equal(mine.started.length, 2);
+  assert.match(await mine.run("#theirs", "new", { message: "x" }, "stranger"), /no access to \*\*Another laptop\*\*/);
+  assert.deepEqual(await mine.choices("#theirs", "preset", "", {}, "visitor"), ["Fast", "Slow", "No preset"]);
+  assert.deepEqual(await mine.choices("#mine", "preset", "", {}, "visitor"), ["Deep", "Quick", "No preset"]);
+
+  mine.host.connected = true;
+  assert.match(await use("#theirs", "new", { message: "x", project: "App", preset: "none" }), /started in <##x>/);
+  assert.deepEqual([mine.started.length, other.started.length], [3, 2], "a folder of your own is looked up at home");
 });
 
 test("in a chat of another laptop, commands about the chat work there, and the rest stays at home", { skip: process.platform !== "win32" }, async () => {
