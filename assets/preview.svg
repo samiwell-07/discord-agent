@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img" aria-label="A Discord server with agent chats, and an agent that asks permission to run npm test" font-family="'gg sans','Segoe UI','Helvetica Neue',Helvetica,Arial,sans-serif">
+  <rect width="960" height="520" rx="14" fill="#313338"/>
+  <path d="M14 0H260V520H14A14 14 0 0 1 0 506V14A14 14 0 0 1 14 0Z" fill="#2b2d31"/>
+  <text x="20" y="34" font-size="16" font-weight="700" fill="#f2f3f5">My agents</text>
+  <path d="M0 52H960" stroke="#1f2023" stroke-width="2"/>
+  <g font-size="15" fill="#949ba4">
+    <text x="20" y="84">#  general-view</text>
+    <text x="20" y="114">#  ale-start-here</text>
+    <g font-size="12.5" font-weight="700">
+      <text x="14" y="154">📁 ALE · WEB-SHOP</text>
+      <text x="14" y="284">📁 ALE · MOBILE-APP</text>
+    </g>
+    <rect x="8" y="166" width="244" height="32" rx="5" fill="#404249"/>
+    <text x="20" y="187" fill="#f2f3f5" font-weight="600">#  fix-the-checkout-page</text>
+    <text x="20" y="219">#  add-dark-mode</text>
+    <text x="20" y="249">#  update-the-docs</text>
+    <text x="20" y="316">#  speed-up-the-tests</text>
+    <text x="20" y="346">#  login-with-a-code</text>
+  </g>
+  <rect y="462" width="260" height="58" fill="#232428"/>
+  <rect y="462" width="60" height="58" rx="14" fill="#232428"/>
+  <circle cx="34" cy="491" r="16" fill="#5865f2"/>
+  <text x="34" y="496" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">A</text>
+  <circle cx="46" cy="502" r="6" fill="#23a55a" stroke="#232428" stroke-width="3"/>
+  <text x="60" y="488" font-size="14" font-weight="600" fill="#f2f3f5">Alex Laptop</text>
+  <text x="60" y="506" font-size="12" fill="#b5bac1">🟡 1 needs you · 🌀 2 working</text>
+
+  <text x="284" y="34" font-size="16" font-weight="700" fill="#f2f3f5"><tspan fill="#80848e">#</tspan>  fix-the-checkout-page</text>
+
+  <circle cx="306" cy="92" r="20" fill="#eb459e"/>
+  <text x="306" y="98" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">A</text>
+  <text x="342" y="87" font-size="15" font-weight="600" fill="#f2f3f5">Alex</text>
+  <text x="342" y="110" font-size="15" fill="#dbdee1">The total is wrong when a coupon is used. Can you fix it?</text>
+
+  <circle cx="306" cy="158" r="20" fill="#5865f2"/>
+  <text x="306" y="164" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">A</text>
+  <text x="342" y="153" font-size="15" font-weight="600" fill="#f2f3f5">Alex Laptop</text>
+  <rect x="428" y="141" width="34" height="16" rx="4" fill="#5865f2"/>
+  <text x="445" y="153" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle">APP</text>
+  <g font-size="15" fill="#dbdee1">
+    <text x="342" y="177">The coupon was taken off after the tax, not before. I changed the order and</text>
+    <text x="342" y="198">added a test for it. Now I run all tests.</text>
+  </g>
+  <text x="342" y="221" font-size="12.5" fill="#949ba4">Working: Waiting for your permission · 7 steps</text>
+  <g font-size="14" font-weight="600" fill="#f2f3f5" text-anchor="middle">
+    <rect x="342" y="233" width="62" height="32" rx="6" fill="#4e5058"/>
+    <text x="373" y="254">Stop</text>
+    <rect x="412" y="233" width="104" height="32" rx="6" fill="#4e5058"/>
+    <text x="464" y="254">⚙️ Settings</text>
+  </g>
+
+  <rect x="272" y="284" width="676" height="156" fill="#444037"/>
+  <rect x="272" y="284" width="3" height="156" fill="#f0b232"/>
+  <text x="342" y="309" font-size="15" font-weight="700" fill="#f2f3f5">Permission needed: Run command</text>
+  <rect x="342" y="321" width="560" height="38" rx="5" fill="#2b2d31" stroke="#1e1f22"/>
+  <text x="354" y="345" font-size="13.5" fill="#dbdee1" font-family="Consolas,Menlo,monospace">command: npm test</text>
+  <rect x="342" y="368" width="46" height="21" rx="4" fill="#414675"/>
+  <text x="365" y="383" font-size="14" fill="#c9cdfb" text-anchor="middle">@Alex</text>
+  <g font-size="14" font-weight="600" fill="#fff" text-anchor="middle">
+    <rect x="342" y="397" width="68" height="32" rx="6" fill="#248046"/>
+    <text x="376" y="418">Allow</text>
+    <rect x="418" y="397" width="64" height="32" rx="6" fill="#da373c"/>
+    <text x="450" y="418">Deny</text>
+  </g>
+
+  <rect x="284" y="460" width="652" height="42" rx="8" fill="#383a40"/>
+  <text x="304" y="486" font-size="15" fill="#6d6f78">Message #fix-the-checkout-page</text>
+</svg>

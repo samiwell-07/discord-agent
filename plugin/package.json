@@ -1,0 +1,32 @@
+{
+  "name": "discord-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "setup": "tsx src/index.ts --setup",
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@microsoft/agent-host-protocol": "^1.1.0",
+    "discord.js": "^14.29.0",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/ws": "^8.18.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "description": "Use Discord to start, follow and steer the coding agents of your own VS Code",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/samiwell-07/discord-agent.git"
+  }
+}
