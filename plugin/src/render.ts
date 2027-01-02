@@ -9,6 +9,7 @@ import {
   type Turn,
   TurnState,
 } from "@microsoft/agent-host-protocol";
+import { drawTables } from "./tables.ts";
 
 export const MESSAGE_LIMIT = 2000;
 /** How a prompt that was typed in VS Code starts. */
@@ -44,7 +45,7 @@ function renderPrompt({ message }: Turn | ActiveTurn): string {
 function renderPart(part: ResponsePart): string {
   switch (part.kind) {
     case ResponsePartKind.Markdown:
-      return removeLocalLinks(part.content.trim());
+      return removeLocalLinks(drawTables(part.content.trim()));
     case ResponsePartKind.Error:
       return `**Error:** ${part.error.message}`;
     default:
