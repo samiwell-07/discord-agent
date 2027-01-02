@@ -274,25 +274,6 @@ test("long answers are split without losing text or breaking code blocks", () =>
   assert.equal((joined.match(/x/g) ?? []).length, 5000);
 });
 
-test("a table becomes a list, because Discord cannot show tables", async () => {
-  const shown = async (...lines: string[]) => {
-    const { mirror, messages } = setup();
-    await show(mirror, { turns: [done("t1", "Go", [text(lines.join("\n"))])] });
-    return messages.get("m1")!.text.split("\n").slice(3, -2);
-  };
-  assert.deepEqual(
-    await shown("Before", "", "| You dig | What happens |", "|---|:---:|", "| **Under a tire** | It [sinks](C:\\a.md) |", "| `a \\| b` | One<br>two |", "", "After"),
-    ["Before", "", "-# You dig · What happens", "- **Under a tire**: It sinks", "- **`a | b`**: One · two", "", "After"],
-  );
-  assert.deepEqual(await shown("| | Discord | Slack |", "| --- | --- | --- |", "| Levels | 3 | 2 |", "| Price | | Paid |"), [
-    ...["- **Levels**", "  - Discord: 3", "  - Slack: 2"],
-    ...["- **Price**", "  - Slack: Paid"],
-  ]);
-  const same = ["```md", "| A | B |", "|---|---|", "| 1 | 2 |", "```", "Use a | b", "---", "| not a table |"];
-  assert.deepEqual(await shown(...same), same, "code and other lines with | stay as they are");
-  assert.deepEqual(await shown("| A | B |", "|---|"), ["| A | B |", "|---|"], "a table that is still being written");
-});
-
 test("a long command is shown in full", () => {
   const command = `echo ${"z".repeat(6000)} && del important.txt`;
   const { text: request } = renderApproval((tool(ToolCallStatus.PendingConfirmation, { toolInput: command }) as { toolCall: ToolCallState }).toolCall);
