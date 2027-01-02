@@ -44,7 +44,7 @@ function renderPrompt({ message }: Turn | ActiveTurn): string {
 function renderPart(part: ResponsePart): string {
   switch (part.kind) {
     case ResponsePartKind.Markdown:
-      return removeLocalLinks(part.content.trim());
+      return removeLocalLinks(tablesToLists(part.content.trim()));
     case ResponsePartKind.Error:
       return `**Error:** ${part.error.message}`;
     default:
@@ -184,6 +184,52 @@ function removeLocalLinks(text: string): string {
             .replace(/\[([^\]\n]+)\]\((?:<(?!https?:)[^>\n]*>|(?!https?:|<)[^)\n]*)\)/g, "$1"),
     )
     .join("");
+}
+
+/** Discord cannot show tables, and a phone is too narrow to line up columns, so each row becomes a list item. */
+function tablesToLists(text: string): string {
+  const lines = text.split("\n");
+  const result: string[] = [];
+  let fence = "";
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]!;
+    const [, marker = "", after = ""] = /^\s*(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
+    if (!fence) fence = marker;
+    else if (marker.startsWith(fence) && !after.trim()) fence = "";
+
+    const headers = cellsOf(line);
+    const dashes = cellsOf(lines[index + 1] ?? "");
+    const isTable = headers.length > 0 && headers.length === dashes.length && dashes.every((cell) => /^:?-+:?$/.test(cell));
+    if (fence || !isTable) {
+      result.push(line);
+      continue;
+    }
+    const rows: string[][] = [];
+    for (index += 2; cellsOf(lines[index] ?? "").length > 0; index++) rows.push(cellsOf(lines[index]!));
+    index--;
+    result.push(...listOf(headers, rows));
+  }
+  return result.join("\n");
+}
+
+/** The cells of a table row, or nothing when the line cannot be one. */
+function cellsOf(line: string): string[] {
+  if (!line.includes("|")) return [];
+  const row = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+  return row.split(/(?<!\\)\|/).map((cell) => cell.replaceAll("\\|", "|").replace(/<br\s*\/?>/gi, " · ").trim());
+}
+
+function listOf(headers: readonly string[], rows: readonly string[][]): string[] {
+  const bold = (cell: string) => (cell ? `**${cell.replaceAll("**", "")}**` : "");
+  // With more columns, the other headers are shown in front of each value.
+  const isShort = headers.length <= 2;
+  const title = (isShort ? headers : headers.slice(0, 1)).filter(Boolean).join(" · ");
+  const items = rows.flatMap(([first = "", ...values]) => {
+    if (isShort) return [`- ${[bold(first), ...values].filter(Boolean).join(": ")}`];
+    const details = values.map((value, index) => value && `  - ${[headers[index + 1], value].filter(Boolean).join(": ")}`);
+    return [`- ${bold(first) || "…"}`, ...details.filter(Boolean)];
+  });
+  return [...(title ? [`-# ${title}`] : []), ...items];
 }
 
 function plain(text: Text | undefined): string {
